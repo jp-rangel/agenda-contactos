@@ -12,6 +12,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
+$rutaFotoNueva = null;
+
 try {
     $usuario = obtenerUsuarioAutenticado($conexion);
     $usuario_id = $usuario["id"];
@@ -96,17 +98,24 @@ try {
 
     if (!is_dir($directorio)) {
         if (!mkdir($directorio, 0755, true)) {
-            throw new RuntimeException("No se pudo crear el directorio de fotografias.");
+            throw new RuntimeException(
+                "No se pudo crear el directorio de fotografias."
+            );
         }
     }
 
-    $nombreFoto = bin2hex(random_bytes(16)) . "." . $tiposPermitidos[$tipoFoto];
+    $nombreFoto = bin2hex(random_bytes(16))
+        . "."
+        . $tiposPermitidos[$tipoFoto];
 
-    $rutaFoto = $directorio . $nombreFoto;
-    $rutaPublica = "uploads/contactos/" . $nombreFoto;
+    $rutaFotoNueva = $directorio . $nombreFoto;
 
-    if (!move_uploaded_file($foto["tmp_name"], $rutaFoto)) {
-        throw new RuntimeException("No se pudo guardar la fotografia.");
+    $rutaFoto = "uploads/contactos/" . $nombreFoto;
+
+    if (!move_uploaded_file($foto["tmp_name"], $rutaFotoNueva)) {
+        throw new RuntimeException(
+            "No se pudo guardar la fotografia."
+        );
     }
 
     $consulta = $conexion->prepare(
@@ -124,10 +133,20 @@ try {
         ":email" => $email !== "" ? $email : null,
         ":direccion" => $direccion !== "" ? $direccion : null,
         ":notas" => $notas !== "" ? $notas : null,
-        ":foto" => $rutaPublica
+        ":foto" => $rutaFoto
     ]);
 
-    $idContacto = $conexion->lastInsertId();
+    $idContacto = (int) $conexion->lastInsertId();
+
+    $protocolo = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
+
+    $baseApi = $protocolo . "://"
+        . $_SERVER["HTTP_HOST"]
+        . rtrim(dirname(dirname($_SERVER["SCRIPT_NAME"])), "/\\");
+
+    $fotoPublica = $baseApi . "/" . $rutaFoto;
+
+    $rutaFotoNueva = null;
 
     http_response_code(201);
     echo json_encode([
@@ -141,11 +160,15 @@ try {
             "email" => $email,
             "direccion" => $direccion,
             "notas" => $notas,
-            "foto" => $rutaPublica
+            "foto" => $fotoPublica
         ]
     ]);
 
 } catch (PDOException $e) {
+    if ($rutaFotoNueva !== null && is_file($rutaFotoNueva)) {
+        unlink($rutaFotoNueva);
+    }
+
     error_log("Error al crear contacto: " . $e->getMessage());
 
     http_response_code(500);
@@ -155,6 +178,10 @@ try {
     ]);
 
 } catch (Throwable $e) {
+    if ($rutaFotoNueva !== null && is_file($rutaFotoNueva)) {
+        unlink($rutaFotoNueva);
+    }
+
     error_log("Error al procesar contacto: " . $e->getMessage());
 
     http_response_code(500);

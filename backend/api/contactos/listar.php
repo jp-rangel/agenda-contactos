@@ -15,7 +15,6 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
 }
 
 try {
-
     $usuario = obtenerUsuarioAutenticado($conexion);
 
     $usuario_id = $usuario["id"];
@@ -33,6 +32,25 @@ try {
 
     $contactos = $consulta->fetchAll();
 
+    $protocolo = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
+
+    $baseApi = $protocolo . "://"
+        . $_SERVER["HTTP_HOST"]
+        . rtrim(dirname(dirname($_SERVER["SCRIPT_NAME"])), "/\\");
+
+    foreach ($contactos as &$contacto) {
+        if (!empty($contacto["foto"])) {
+            if (preg_match('#^https?://#i', $contacto["foto"])) {
+                continue;
+            }
+
+            $rutaFoto = ltrim($contacto["foto"], "/");
+            $contacto["foto"] = $baseApi . "/" . $rutaFoto;
+        }
+    }
+
+    unset($contacto);
+
     http_response_code(200);
 
     echo json_encode([
@@ -41,7 +59,6 @@ try {
     ]);
 
 } catch (PDOException $e) {
-
     error_log("Error al listar contactos: " . $e->getMessage());
 
     http_response_code(500);

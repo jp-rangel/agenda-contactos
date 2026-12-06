@@ -51,6 +51,19 @@ try {
         exit;
     }
 
+    $protocolo = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
+
+    $baseApi = $protocolo . "://"
+        . $_SERVER["HTTP_HOST"]
+        . rtrim(dirname(dirname($_SERVER["SCRIPT_NAME"])), "/\\");
+
+    if (!empty($contacto["foto"])) {
+        if (!preg_match('#^https?://#i', $contacto["foto"])) {
+            $rutaFoto = ltrim($contacto["foto"], "/");
+            $contacto["foto"] = $baseApi . "/" . $rutaFoto;
+        }
+    }
+
     http_response_code(200);
     echo json_encode([
         "success" => true,

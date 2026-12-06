@@ -43,14 +43,13 @@ try {
         exit;
     }
 
-    if (
-        mb_strlen($nombre) > 100 ||
+    if (mb_strlen($nombre) > 100 ||
         mb_strlen($apellido) > 100 ||
         mb_strlen($telefono) > 20 ||
         mb_strlen($email) > 120 ||
-        mb_strlen($direccion) > 255
-    ) {
+        mb_strlen($direccion) > 255) {
         http_response_code(400);
+
         echo json_encode([
             "success" => false,
             "message" => "Uno o mas campos exceden la longitud permitida."
@@ -94,7 +93,6 @@ try {
     $rutaFoto = $contacto["foto"];
 
     if (isset($_FILES["foto"]) && $_FILES["foto"]["error"] !== UPLOAD_ERR_NO_FILE) {
-
         if ($_FILES["foto"]["error"] !== UPLOAD_ERR_OK) {
             http_response_code(400);
             echo json_encode([
@@ -137,27 +135,25 @@ try {
 
         if (!is_dir($directorio)) {
             if (!mkdir($directorio, 0755, true)) {
-                throw new RuntimeException("No se pudo crear el directorio de fotografias.");
+                throw new RuntimeException(
+                    "No se pudo crear el directorio de fotografias."
+                );
             }
         }
 
-        $nombreFoto = bin2hex(random_bytes(16)) . "." . $tiposPermitidos[$tipoFoto];
+        $nombreFoto = bin2hex(random_bytes(16))
+            . "."
+            . $tiposPermitidos[$tipoFoto];
 
         $rutaFotoNueva = $directorio . $nombreFoto;
 
         if (!move_uploaded_file($foto["tmp_name"], $rutaFotoNueva)) {
-            throw new RuntimeException("No se pudo guardar la fotografia.");
+            throw new RuntimeException(
+                "No se pudo guardar la fotografia."
+            );
         }
 
-        $protocolo = (
-            !empty($_SERVER["HTTPS"]) &&
-            $_SERVER["HTTPS"] !== "off"
-        ) ? "https" : "http";
-
-        $baseApi = $protocolo . "://" . $_SERVER["HTTP_HOST"] .
-                   rtrim(dirname(dirname($_SERVER["SCRIPT_NAME"])), "/\\");
-
-        $rutaFoto = $baseApi . "/uploads/contactos/" . $nombreFoto;
+        $rutaFoto = "uploads/contactos/" . $nombreFoto;
     }
 
     $consulta = $conexion->prepare(
@@ -199,10 +195,34 @@ try {
         }
     }
 
+    $protocolo = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
+
+    $baseApi = $protocolo . "://"
+        . $_SERVER["HTTP_HOST"]
+        . rtrim(dirname(dirname($_SERVER["SCRIPT_NAME"])), "/\\");
+
+    if (preg_match('/^https?:\/\//i', $rutaFoto)) {
+        $fotoPublica = $rutaFoto;
+    } else {
+        $fotoPublica = $baseApi . "/" . ltrim($rutaFoto, "/");
+    }
+
+    $rutaFotoNueva = null;
+
     http_response_code(200);
     echo json_encode([
         "success" => true,
-        "message" => "Contacto actualizado correctamente."
+        "message" => "Contacto actualizado correctamente.",
+        "data" => [
+            "id" => (int) $id,
+            "nombre" => $nombre,
+            "apellido" => $apellido,
+            "telefono" => $telefono,
+            "email" => $email,
+            "direccion" => $direccion,
+            "notas" => $notas,
+            "foto" => $fotoPublica
+        ]
     ]);
 
 } catch (PDOException $e) {
