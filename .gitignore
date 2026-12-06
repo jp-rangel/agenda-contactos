@@ -1,0 +1,22 @@
+# Dependencias de Node
+node_modules/
+frontend/node_modules/
+
+# Archivos generados
+dist/
+frontend/dist/
+
+# Variables de entorno
+.env
+.env.*
+
+# Configuración local
+.DS_Store
+Thumbs.db
+
+# Archivos temporales
+*.log
+*.tmp
+
+# Archivos de desarrollo
+.vscode/
