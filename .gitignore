@@ -1,22 +1,28 @@
-# Dependencias de Node
+# Dependencias y compilación
 node_modules/
-frontend/node_modules/
-
-# Archivos generados
 dist/
-frontend/dist/
 
-# Variables de entorno
+# Variables y configuraciones privadas
 .env
 .env.*
-
-# Configuración local
-.DS_Store
-Thumbs.db
+!.env.example
 
 # Archivos temporales
 *.log
 *.tmp
+.DS_Store
+Thumbs.db
 
-# Archivos de desarrollo
+# Editores
 .vscode/
+.idea/
+
+# Imágenes subidas por usuarios
+backend/api/uploads/usuarios/*
+!backend/api/uploads/usuarios/.gitkeep
+
+backend/api/uploads/contactos/*
+!backend/api/uploads/contactos/.gitkeep
+
+# Pruebas locales de conexión
+backend/test-connection.php
