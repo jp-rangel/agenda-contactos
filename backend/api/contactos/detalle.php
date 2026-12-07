@@ -3,6 +3,15 @@ require_once __DIR__ . "/../config/cors.php";
 require_once __DIR__ . "/../config/database.php";
 require_once __DIR__ . "/../config/auth.php";
 
+function obtenerBaseApiContactos(): string {
+    $esHttps = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
+        || (isset($_SERVER["HTTP_X_FORWARDED_PROTO"]) && strtolower((string)$_SERVER["HTTP_X_FORWARDED_PROTO"]) === "https");
+    $protocolo = $esHttps ? "https" : "http";
+    $host = $_SERVER["HTTP_HOST"] ?? "localhost";
+    $base = rtrim(str_replace("\\", "/", dirname(dirname($_SERVER["SCRIPT_NAME"] ?? "/api/contactos/detalle.php"))), "/");
+    return $protocolo . "://" . $host . $base;
+}
+
 if ($_SERVER["REQUEST_METHOD"] !== "GET") {
     http_response_code(405);
     echo json_encode([
@@ -14,10 +23,10 @@ if ($_SERVER["REQUEST_METHOD"] !== "GET") {
 
 try {
     $usuario = obtenerUsuarioAutenticado($conexion);
-    $usuario_id = $usuario["id"];
+    $usuario_id = (int)$usuario["id"];
     $id = $_GET["id"] ?? null;
 
-    if (!$id || !filter_var($id, FILTER_VALIDATE_INT) || $id <= 0) {
+    if (!$id || !filter_var($id, FILTER_VALIDATE_INT) || (int)$id <= 0) {
         http_response_code(400);
         echo json_encode([
             "success" => false,
@@ -31,12 +40,11 @@ try {
                 direccion, notas, foto, fecha_creacion
          FROM contactos
          WHERE id = :id
-         AND usuario_id = :usuario_id
+           AND usuario_id = :usuario_id
          LIMIT 1"
     );
-
     $consulta->execute([
-        ":id" => $id,
+        ":id" => (int)$id,
         ":usuario_id" => $usuario_id
     ]);
 
@@ -51,17 +59,10 @@ try {
         exit;
     }
 
-    $protocolo = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
-
-    $baseApi = $protocolo . "://"
-        . $_SERVER["HTTP_HOST"]
-        . rtrim(dirname(dirname($_SERVER["SCRIPT_NAME"])), "/\\");
-
-    if (!empty($contacto["foto"])) {
-        if (!preg_match('#^https?://#i', $contacto["foto"])) {
-            $rutaFoto = ltrim($contacto["foto"], "/");
-            $contacto["foto"] = $baseApi . "/" . $rutaFoto;
-        }
+    $contacto["id"] = (int)$contacto["id"];
+    if (!empty($contacto["foto"]) && !preg_match('#^https?://#i', $contacto["foto"])) {
+        $rutaFoto = ltrim($contacto["foto"], "/");
+        $contacto["foto"] = obtenerBaseApiContactos() . "/" . $rutaFoto;
     }
 
     http_response_code(200);
@@ -69,10 +70,8 @@ try {
         "success" => true,
         "data" => $contacto
     ]);
-
 } catch (PDOException $e) {
     error_log("Error al consultar contacto: " . $e->getMessage());
-
     http_response_code(500);
     echo json_encode([
         "success" => false,

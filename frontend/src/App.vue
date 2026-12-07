@@ -1,19 +1,39 @@
-
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const router = useRouter()
+const auth = useAuthStore()
+
+async function handleLogout() {
+  await auth.logout()
+  router.push('/login')
+}
 </script>
 
 <template>
   <div class="app-shell">
     <header class="topbar">
-      <RouterLink to="/contactos" class="brand">
-        <span class="brand-mark">A</span>
-        Agenda Contactos
+      <RouterLink to="/login" class="brand">
+        <span class="brand-mark">AC</span>
+        <span>Agenda de Contactos</span>
       </RouterLink>
 
-      <span class="topbar-caption">
-        Administración de contactos
-      </span>
+      <nav class="nav">
+        <template v-if="!auth.isAuthenticated">
+          <RouterLink to="/login">Iniciar sesión</RouterLink>
+          <RouterLink to="/registro">Registrarse</RouterLink>
+        </template>
+
+        <template v-else>
+          <RouterLink to="/contactos">Contactos</RouterLink>
+          <RouterLink to="/perfil">Perfil</RouterLink>
+          <span class="topbar-caption">{{ auth.usuario?.nombre_de_usuario || '' }}</span>
+          <button type="button" class="btn btn-secondary" @click="handleLogout">
+            Cerrar sesión
+          </button>
+        </template>
+      </nav>
     </header>
 
     <main class="main-content">
@@ -21,9 +41,7 @@ import { RouterLink, RouterView } from 'vue-router'
     </main>
 
     <footer class="footer">
-      Agenda de Contactos
+      Agenda de Contactos Full Stack · Vue 3 + PHP &amp; MySQL
     </footer>
   </div>
 </template>
-
-

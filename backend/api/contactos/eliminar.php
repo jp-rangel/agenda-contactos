@@ -14,12 +14,13 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 
 try {
     $usuario = obtenerUsuarioAutenticado($conexion);
-    $usuario_id = $usuario["id"];
+    $usuario_id = (int)$usuario["id"];
 
-    $datos = json_decode(file_get_contents("php://input"), true);
-    $id = $datos["id"] ?? null;
+    $crudo = file_get_contents("php://input");
+    $datos = json_decode($crudo ?: "{}", true);
+    $id = is_array($datos) && isset($datos["id"]) ? $datos["id"] : ($_POST["id"] ?? null);
 
-    if (!$id || !filter_var($id, FILTER_VALIDATE_INT) || $id <= 0) {
+    if (!$id || !filter_var($id, FILTER_VALIDATE_INT) || (int)$id <= 0) {
         http_response_code(400);
         echo json_encode([
             "success" => false,
@@ -32,12 +33,11 @@ try {
         "SELECT foto
          FROM contactos
          WHERE id = :id
-         AND usuario_id = :usuario_id
+           AND usuario_id = :usuario_id
          LIMIT 1"
     );
-
     $consulta->execute([
-        ":id" => $id,
+        ":id" => (int)$id,
         ":usuario_id" => $usuario_id
     ]);
 
@@ -52,27 +52,33 @@ try {
         exit;
     }
 
-    $consulta = $conexion->prepare(
+    $eliminacion = $conexion->prepare(
         "DELETE FROM contactos
          WHERE id = :id
-         AND usuario_id = :usuario_id"
+           AND usuario_id = :usuario_id"
     );
-
-    $consulta->execute([
-        ":id" => $id,
+    $eliminacion->execute([
+        ":id" => (int)$id,
         ":usuario_id" => $usuario_id
     ]);
 
-    $rutaFoto = $contacto["foto"];
+    $rutaFoto = $contacto["foto"] ?? "";
 
     if (!empty($rutaFoto)) {
-        $rutaArchivo = parse_url($rutaFoto, PHP_URL_PATH);
-        $nombreArchivo = basename($rutaArchivo ?: $rutaFoto);
+        $carpetaReal = realpath(__DIR__ . "/../uploads/contactos");
+        $rutaArchivo = parse_url((string)$rutaFoto, PHP_URL_PATH);
+        $nombreArchivo = basename($rutaArchivo ?: (string)$rutaFoto);
+        $rutaCompleta = $carpetaReal ? realpath($carpetaReal . DIRECTORY_SEPARATOR . $nombreArchivo) : false;
 
-        $rutaCompleta = __DIR__ . "/../uploads/contactos/" . $nombreArchivo;
-
-        if (is_file($rutaCompleta) && !unlink($rutaCompleta)) {
-            error_log("No se pudo eliminar la fotografia del contacto ID: " . $id);
+        if (
+            $carpetaReal &&
+            $rutaCompleta &&
+            strpos($rutaCompleta, $carpetaReal . DIRECTORY_SEPARATOR) === 0 &&
+            is_file($rutaCompleta)
+        ) {
+            if (!@unlink($rutaCompleta)) {
+                error_log("No se pudo eliminar la fotografia del contacto ID: " . $id);
+            }
         }
     }
 
@@ -81,10 +87,8 @@ try {
         "success" => true,
         "message" => "Contacto eliminado correctamente."
     ]);
-
 } catch (PDOException $e) {
     error_log("Error al eliminar contacto: " . $e->getMessage());
-
     http_response_code(500);
     echo json_encode([
         "success" => false,

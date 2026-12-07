@@ -1,22 +1,52 @@
+import { getApiUrl } from '@/config/api'
 
-import axios from 'axios'
-
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ||
-    'http://localhost/agenda-contactos/backend/api',
-  headers: {
-    Accept: 'application/json'
-  }
-})
-
-api.interceptors.request.use(config => {
-  const token = localStorage.getItem('token')
+export async function apiRequest(endpoint, { method = 'GET', body = null, token = null } = {}) {
+  const baseUrl = await getApiUrl()
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`
+  const headers = {}
 
   if (token) {
-    config.headers.Authorization = `Bearer ${token}`
+    headers['Authorization'] = `Bearer ${token}`
   }
 
-  return config
-})
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+  let payload = body
 
-export default api
+  if (body && !isFormData && typeof body === 'object') {
+    headers['Content-Type'] = 'application/json'
+    payload = JSON.stringify(body)
+  }
+
+  let response
+  try {
+    response = await fetch(`${baseUrl}${cleanEndpoint}`, {
+      method,
+      headers,
+      body: method === 'GET' ? null : payload
+    })
+  } catch {
+    return {
+      success: false,
+      message: 'No se pudo conectar con el servidor API.'
+    }
+  }
+
+  let data = {}
+  try {
+    data = await response.json()
+  } catch {
+    data = {
+      success: false,
+      message: `Respuesta inválida del servidor (HTTP ${response.status})`
+    }
+  }
+
+  if (!response.ok && data.success === undefined) {
+    return {
+      success: false,
+      message: data.message || `Error HTTP ${response.status}`
+    }
+  }
+
+  return data
+}

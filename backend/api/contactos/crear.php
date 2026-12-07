@@ -3,6 +3,15 @@ require_once __DIR__ . "/../config/cors.php";
 require_once __DIR__ . "/../config/database.php";
 require_once __DIR__ . "/../config/auth.php";
 
+function obtenerBaseApiContactos(): string {
+    $esHttps = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
+        || (isset($_SERVER["HTTP_X_FORWARDED_PROTO"]) && strtolower((string)$_SERVER["HTTP_X_FORWARDED_PROTO"]) === "https");
+    $protocolo = $esHttps ? "https" : "http";
+    $host = $_SERVER["HTTP_HOST"] ?? "localhost";
+    $base = rtrim(str_replace("\\", "/", dirname(dirname($_SERVER["SCRIPT_NAME"] ?? "/api/contactos/crear.php"))), "/");
+    return $protocolo . "://" . $host . $base;
+}
+
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     http_response_code(405);
     echo json_encode([
@@ -16,7 +25,8 @@ $rutaFotoNueva = null;
 
 try {
     $usuario = obtenerUsuarioAutenticado($conexion);
-    $usuario_id = $usuario["id"];
+    $usuario_id = (int)$usuario["id"];
+
     $nombre = trim($_POST["nombre"] ?? "");
     $apellido = trim($_POST["apellido"] ?? "");
     $telefono = trim($_POST["telefono"] ?? "");
@@ -33,12 +43,13 @@ try {
         exit;
     }
 
-    if (mb_strlen($nombre) > 100 ||
+    if (
+        mb_strlen($nombre) > 100 ||
         mb_strlen($apellido) > 100 ||
         mb_strlen($telefono) > 20 ||
         mb_strlen($email) > 120 ||
-        mb_strlen($direccion) > 255) {
-
+        mb_strlen($direccion) > 255
+    ) {
         http_response_code(400);
         echo json_encode([
             "success" => false,
@@ -67,6 +78,15 @@ try {
 
     $foto = $_FILES["foto"];
 
+    if (($foto["size"] ?? 0) > 5 * 1024 * 1024) {
+        http_response_code(400);
+        echo json_encode([
+            "success" => false,
+            "message" => "La fotografia no debe superar los 5 MB."
+        ]);
+        exit;
+    }
+
     $tiposPermitidos = [
         "image/jpeg" => "jpg",
         "image/png" => "png",
@@ -85,37 +105,24 @@ try {
         exit;
     }
 
-    if ($foto["size"] > 5 * 1024 * 1024) {
-        http_response_code(400);
-        echo json_encode([
-            "success" => false,
-            "message" => "La fotografia no debe superar los 5 MB."
-        ]);
-        exit;
-    }
-
     $directorio = __DIR__ . "/../uploads/contactos/";
 
     if (!is_dir($directorio)) {
-        if (!mkdir($directorio, 0755, true)) {
-            throw new RuntimeException(
-                "No se pudo crear el directorio de fotografias."
-            );
+        if (!@mkdir($directorio, 0755, true)) {
+            throw new RuntimeException("No se pudo crear el directorio de fotografias.");
         }
     }
 
-    $nombreFoto = bin2hex(random_bytes(16))
-        . "."
-        . $tiposPermitidos[$tipoFoto];
+    if (!is_writable($directorio)) {
+        throw new RuntimeException("El directorio de fotografias no tiene permisos de escritura.");
+    }
 
+    $nombreFoto = bin2hex(random_bytes(16)) . "." . $tiposPermitidos[$tipoFoto];
     $rutaFotoNueva = $directorio . $nombreFoto;
-
     $rutaFoto = "uploads/contactos/" . $nombreFoto;
 
     if (!move_uploaded_file($foto["tmp_name"], $rutaFotoNueva)) {
-        throw new RuntimeException(
-            "No se pudo guardar la fotografia."
-        );
+        throw new RuntimeException("No se pudo guardar la fotografia.");
     }
 
     $consulta = $conexion->prepare(
@@ -136,16 +143,8 @@ try {
         ":foto" => $rutaFoto
     ]);
 
-    $idContacto = (int) $conexion->lastInsertId();
-
-    $protocolo = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ? "https" : "http";
-
-    $baseApi = $protocolo . "://"
-        . $_SERVER["HTTP_HOST"]
-        . rtrim(dirname(dirname($_SERVER["SCRIPT_NAME"])), "/\\");
-
-    $fotoPublica = $baseApi . "/" . $rutaFoto;
-
+    $idContacto = (int)$conexion->lastInsertId();
+    $fotoPublica = obtenerBaseApiContactos() . "/" . $rutaFoto;
     $rutaFotoNueva = null;
 
     http_response_code(201);
@@ -163,27 +162,21 @@ try {
             "foto" => $fotoPublica
         ]
     ]);
-
 } catch (PDOException $e) {
     if ($rutaFotoNueva !== null && is_file($rutaFotoNueva)) {
-        unlink($rutaFotoNueva);
+        @unlink($rutaFotoNueva);
     }
-
     error_log("Error al crear contacto: " . $e->getMessage());
-
     http_response_code(500);
     echo json_encode([
         "success" => false,
         "message" => "Error interno al crear el contacto."
     ]);
-
 } catch (Throwable $e) {
     if ($rutaFotoNueva !== null && is_file($rutaFotoNueva)) {
-        unlink($rutaFotoNueva);
+        @unlink($rutaFotoNueva);
     }
-
     error_log("Error al procesar contacto: " . $e->getMessage());
-
     http_response_code(500);
     echo json_encode([
         "success" => false,

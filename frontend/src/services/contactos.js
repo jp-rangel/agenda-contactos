@@ -1,11 +1,10 @@
+import { apiRequest } from './api'
+import { useAuthStore } from '@/stores/auth'
 
-import api from './api'
-
-// Convierte los datos del formulario a FormData
 function convertirAFormData(datos) {
   const formData = new FormData()
 
-  Object.entries(datos).forEach(([campo, valor]) => {
+  Object.entries(datos || {}).forEach(([campo, valor]) => {
     if (valor !== null && valor !== undefined) {
       formData.append(campo, valor)
     }
@@ -14,76 +13,81 @@ function convertirAFormData(datos) {
   return formData
 }
 
+function getToken() {
+  const auth = useAuthStore()
+  return auth.token || null
+}
+
 export const contactosService = {
-
-  // Obtener todos los contactos
   async listar() {
-    const respuesta = await api.get('/contactos/listar.php')
-
-    if (!respuesta.data.success) {
-      throw new Error(respuesta.data.message || 'Error al listar contactos')
-    }
-
-    return respuesta.data.data
-  },
-
-  // Obtener un contacto por su ID
-  async detalle(id) {
-    const respuesta = await api.get('/contactos/detalle.php', {
-      params: { id }
+    const respuesta = await apiRequest('/contactos/listar.php', {
+      method: 'GET',
+      token: getToken()
     })
 
-    if (!respuesta.data.success) {
-      throw new Error(respuesta.data.message || 'Error al consultar contacto')
+    if (!respuesta.success) {
+      throw new Error(respuesta.message || 'Error al listar contactos')
     }
 
-    return respuesta.data.data
+    return respuesta.data || []
   },
 
-  // Crear un contacto
+  async detalle(id) {
+    const respuesta = await apiRequest(`/contactos/detalle.php?id=${encodeURIComponent(id)}`, {
+      method: 'GET',
+      token: getToken()
+    })
+
+    if (!respuesta.success) {
+      throw new Error(respuesta.message || 'Error al consultar contacto')
+    }
+
+    return respuesta.data
+  },
+
   async crear(datos) {
     const formData = convertirAFormData(datos)
 
-    const respuesta = await api.post(
-      '/contactos/crear.php',
-      formData
-    )
+    const respuesta = await apiRequest('/contactos/crear.php', {
+      method: 'POST',
+      body: formData,
+      token: getToken()
+    })
 
-    if (!respuesta.data.success) {
-      throw new Error(respuesta.data.message || 'Error al crear contacto')
+    if (!respuesta.success) {
+      throw new Error(respuesta.message || 'Error al crear contacto')
     }
 
-    return respuesta.data
+    return respuesta
   },
 
-  // Actualizar un contacto
   async actualizar(datos) {
     const formData = convertirAFormData(datos)
 
-    const respuesta = await api.post(
-      '/contactos/actualizar.php',
-      formData
-    )
+    const respuesta = await apiRequest('/contactos/actualizar.php', {
+      method: 'POST',
+      body: formData,
+      token: getToken()
+    })
 
-    if (!respuesta.data.success) {
-      throw new Error(respuesta.data.message || 'Error al actualizar contacto')
+    if (!respuesta.success) {
+      throw new Error(respuesta.message || 'Error al actualizar contacto')
     }
 
-    return respuesta.data
+    return respuesta
   },
 
-  // Eliminar un contacto
   async eliminar(id) {
-    const respuesta = await api.post(
-      '/contactos/eliminar.php',
-      { id }
-    )
+    const respuesta = await apiRequest('/contactos/eliminar.php', {
+      method: 'POST',
+      body: { id },
+      token: getToken()
+    })
 
-    if (!respuesta.data.success) {
-      throw new Error(respuesta.data.message || 'Error al eliminar contacto')
+    if (!respuesta.success) {
+      throw new Error(respuesta.message || 'Error al eliminar contacto')
     }
 
-    return respuesta.data
+    return respuesta
   }
-
 }
