@@ -1,0 +1,91 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f7fb;
+  color: #172033;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: white;
+  padding: 20px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #e5e9f1;
+}
+
+.brand {
+  text-decoration: none;
+  color: #172033;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.brand-mark {
+  background: #3157d5;
+  color: white;
+  padding: 9px 13px;
+  border-radius: 10px;
+  margin-right: 10px;
+}
+
+.topbar-caption {
+  color: #8791a6;
+  font-size: 13px;
+}
+
+.main-content {
+  width: 90%;
+  max-width: 1040px;
+  margin: 40px auto;
+  flex: 1;
+}
+
+.footer {
+  background: white;
+  text-align: center;
+  padding: 20px;
+  color: #8791a6;
+  font-size: 13px;
+}
+
+.btn {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.btn-primary {
+  background: #3157d5;
+  color: white;
+}
+
+.btn-secondary {
+  background: #eef1f7;
+  color: #46516a;
+}
+
+@media (max-width: 600px) {
+  .topbar {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .main-content {
+    margin: 25px auto;
+  }
+}
