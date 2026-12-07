@@ -27,11 +27,14 @@ export const useContactosStore = defineStore('contactos', () => {
   async function cargarContacto(id) {
     cargando.value = true
     error.value = null
+    contactoActual.value = null
 
     try {
       contactoActual.value = await contactosService.detalle(id)
+      return contactoActual.value
     } catch (err) {
-      error.value = err.message
+      error.value = err.message || 'No se pudo consultar el contacto.'
+      throw err
     } finally {
       cargando.value = false
     }
@@ -39,36 +42,35 @@ export const useContactosStore = defineStore('contactos', () => {
 
   // Crear contacto
   async function crearContacto(datos) {
-  cargando.value = true
-  error.value = null
+    cargando.value = true
+    error.value = null
 
-  try {
-    const respuesta = await contactosService.crear(datos)
-    return respuesta
-  } catch (err) {
-    error.value = err.message
-    throw err
-  } finally {
-    cargando.value = false
+    try {
+      const respuesta = await contactosService.crear(datos)
+      return respuesta
+    } catch (err) {
+      error.value = err.message
+      throw err
+    } finally {
+      cargando.value = false
+    }
   }
-}
-
 
   // Actualizar contacto
   async function actualizarContacto(datos) {
-  cargando.value = true
-  error.value = null
+    cargando.value = true
+    error.value = null
 
-  try {
-    const respuesta = await contactosService.actualizar(datos)
-    return respuesta
-  } catch (err) {
-    error.value = err.message
-    throw err
-  } finally {
-    cargando.value = false
+    try {
+      const respuesta = await contactosService.actualizar(datos)
+      return respuesta
+    } catch (err) {
+      error.value = err.message
+      throw err
+    } finally {
+      cargando.value = false
+    }
   }
-}
 
   // Eliminar contacto
   async function eliminarContacto(id) {

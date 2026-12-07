@@ -5,10 +5,12 @@ require_once __DIR__ . "/../config/database.php";
 function construirUrlApi(string $rutaRelativa): string {
     $esHttps = (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
         || (isset($_SERVER["HTTP_X_FORWARDED_PROTO"]) && strtolower((string)$_SERVER["HTTP_X_FORWARDED_PROTO"]) === "https");
+
     $protocolo = $esHttps ? "https://" : "http://";
     $host = $_SERVER["HTTP_HOST"] ?? "localhost";
     $baseApi = dirname(dirname($_SERVER["SCRIPT_NAME"] ?? "/api/auth/registrar.php"));
     $baseApi = rtrim(str_replace("\\", "/", $baseApi), "/");
+
     return $protocolo . $host . $baseApi . "/" . ltrim($rutaRelativa, "/");
 }
 
@@ -51,12 +53,15 @@ if (strlen($password) < 6) {
     exit;
 }
 
+$archivoFotoGuardado = null;
+
 try {
     $consulta = $conexion->prepare(
         "SELECT id FROM usuarios
          WHERE nombre_de_usuario = :nombre_de_usuario
          LIMIT 1"
     );
+
     $consulta->execute([
         ":nombre_de_usuario" => $nombreDeUsuario
     ]);
@@ -126,6 +131,8 @@ try {
             throw new RuntimeException("No se pudo guardar la fotografía.");
         }
 
+        $archivoFotoGuardado = $destino;
+
         $rutaFoto = "/uploads/usuarios/" . $nombreArchivo;
     }
 
@@ -135,6 +142,7 @@ try {
         "INSERT INTO usuarios (nombre_de_usuario, password, foto)
          VALUES (:nombre_de_usuario, :password, :foto)"
     );
+
     $insertar->execute([
         ":nombre_de_usuario" => $nombreDeUsuario,
         ":password" => $passwordHash,
@@ -154,15 +162,27 @@ try {
             "foto" => $fotoPublica
         ]
     ]);
+
 } catch (PDOException $e) {
+    if ($archivoFotoGuardado !== null && is_file($archivoFotoGuardado)) {
+        @unlink($archivoFotoGuardado);
+    }
+
     error_log("Error en registrar.php: " . $e->getMessage());
+
     http_response_code(500);
     echo json_encode([
         "success" => false,
         "message" => "Error interno al registrar el usuario."
     ]);
+
 } catch (RuntimeException $e) {
+    if ($archivoFotoGuardado !== null && is_file($archivoFotoGuardado)) {
+        @unlink($archivoFotoGuardado);
+    }
+
     error_log("Error en registrar.php: " . $e->getMessage());
+
     http_response_code(500);
     echo json_encode([
         "success" => false,

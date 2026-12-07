@@ -18,6 +18,7 @@ export async function apiRequest(endpoint, { method = 'GET', body = null, token 
   }
 
   let response
+
   try {
     response = await fetch(`${baseUrl}${cleanEndpoint}`, {
       method,
@@ -32,6 +33,7 @@ export async function apiRequest(endpoint, { method = 'GET', body = null, token 
   }
 
   let data = {}
+
   try {
     data = await response.json()
   } catch {
@@ -39,6 +41,10 @@ export async function apiRequest(endpoint, { method = 'GET', body = null, token 
       success: false,
       message: `Respuesta inválida del servidor (HTTP ${response.status})`
     }
+  }
+
+  if (response.status === 401 && token && typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('auth:unauthorized'))
   }
 
   if (!response.ok && data.success === undefined) {
