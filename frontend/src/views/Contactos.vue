@@ -1,9 +1,7 @@
-
 <script setup>
 import { onMounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useContactosStore } from '../stores/contactos'
-import ContactoCard from '../components/contactos/ContactoCard.vue'
 
 const router = useRouter()
 const contactosStore = useContactosStore()
@@ -28,6 +26,15 @@ const contactosFiltrados = computed(() => {
 onMounted(() => {
   contactosStore.cargarContactos()
 })
+
+function obtenerFoto(contacto) {
+  return (
+    contacto.foto_url ||
+    contacto.foto ||
+    contacto.imagen ||
+    'https://via.placeholder.com/72x72?text=Sin+Foto'
+  )
+}
 
 function verContacto(id) {
   router.push(`/contactos/${id}`)
@@ -103,14 +110,55 @@ function nuevoContacto() {
     </div>
 
     <div v-else class="contactos-grid">
-      <ContactoCard
+      <article
         v-for="contacto in contactosFiltrados"
         :key="contacto.id"
-        :contacto="contacto"
-        @ver="verContacto"
-        @editar="editarContacto"
-        @eliminar="eliminarContacto"
-      />
+        class="contacto-card"
+      >
+        <div class="contacto-cuerpo">
+          <img
+            :src="obtenerFoto(contacto)"
+            :alt="`Foto de ${contacto.nombre || 'contacto'}`"
+            class="contacto-foto"
+          />
+
+          <div class="contacto-info">
+            <h2 class="contacto-nombre">
+              {{ contacto.nombre }} {{ contacto.apellido }}
+            </h2>
+            <p class="contacto-dato">
+              <strong>Teléfono:</strong> {{ contacto.telefono || 'Sin teléfono' }}
+            </p>
+            <p class="contacto-dato">
+              <strong>Correo:</strong> {{ contacto.email || contacto.correo || 'Sin correo' }}
+            </p>
+          </div>
+        </div>
+
+        <div class="contacto-acciones">
+          <button
+            type="button"
+            class="btn-accion btn-ver"
+            @click="verContacto(contacto.id)"
+          >
+            Ver
+          </button>
+          <button
+            type="button"
+            class="btn-accion btn-editar"
+            @click="editarContacto(contacto.id)"
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            class="btn-accion btn-eliminar"
+            @click="eliminarContacto(contacto.id)"
+          >
+            Eliminar
+          </button>
+        </div>
+      </article>
     </div>
   </section>
 </template>
@@ -170,8 +218,86 @@ function nuevoContacto() {
 
 .contactos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
+}
+
+.contacto-card {
+  background: #ffffff;
+  border: 1px solid #e5e9f1;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+}
+
+.contacto-cuerpo {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.contacto-foto {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e5e9f1;
+  flex-shrink: 0;
+}
+
+.contacto-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.contacto-nombre {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: #172033;
+  overflow-wrap: break-word;
+}
+
+.contacto-dato {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #46516a;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.contacto-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-accion {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.btn-ver {
+  background: #e8eefc;
+  color: #2648b8;
+}
+
+.btn-editar {
+  background: #fff4d6;
+  color: #946200;
+}
+
+.btn-eliminar {
+  background: #fdecec;
+  color: #c62828;
 }
 
 .mensaje {
