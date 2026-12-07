@@ -1,4 +1,3 @@
-
 <script setup>
 import { useRouter } from 'vue-router'
 import ContactoForm from '../components/contactos/ContactoForm.vue'
@@ -36,25 +35,3 @@ function cancelar() {
     />
   </section>
 </template>
-
-<style scoped>
-.crear-page {
-  max-width: 850px;
-  margin: 0 auto;
-  padding: 30px 20px;
-}
-
-.page-header {
-  margin-bottom: 25px;
-}
-
-.page-header h1 {
-  color: #26334d;
-  margin-bottom: 8px;
-}
-
-.page-header p {
-  color: #8791a6;
-  margin: 0;
-}
-</style>

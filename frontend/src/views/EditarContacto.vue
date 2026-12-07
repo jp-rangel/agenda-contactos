@@ -1,4 +1,3 @@
-
 <script setup>
 import { onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -59,31 +58,3 @@ function cancelar() {
     />
   </section>
 </template>
-
-<style scoped>
-.editar-page {
-  max-width: 850px;
-  margin: 0 auto;
-  padding: 30px 20px;
-}
-
-.page-header {
-  margin-bottom: 25px;
-}
-
-.page-header h1 {
-  color: #26334d;
-  margin-bottom: 8px;
-}
-
-.page-header p {
-  color: #8791a6;
-  margin: 0;
-}
-
-.mensaje {
-  text-align: center;
-  padding: 30px;
-  color: #46516a;
-}
-</style>
